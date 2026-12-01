@@ -1,0 +1,116 @@
+export type Lang = "ar" | "en";
+
+export const dictionaries = {
+  ar: {
+    clinicName: "عيادة الأسنان الذكية",
+    nav: {
+      home: "الرئيسية",
+      services: "الخدمات",
+      dentists: "الأطباء",
+      book: "حجز موعد",
+      myAppointments: "مواعيدي",
+      admin: "لوحة التحكم",
+      login: "دخول الموظفين",
+    },
+    hero: {
+      badge: "رعاية أسنان متقدمة مدعومة بالذكاء الاصطناعي",
+      title: "ابتسامتك تستحق أفضل رعاية طبية",
+      subtitle:
+        "احجز موعدك بسهولة عبر الإنترنت أو تحدث مع مساعدنا الذكي باللغة العربية أو الإنجليزية على مدار الساعة.",
+      bookNow: "احجز موعدك الآن",
+      chatWithAi: "تحدث مع المساعد الذكي",
+    },
+    booking: {
+      title: "حجز موعد جديد",
+      selectService: "1. اختر الخدمة الطبية",
+      selectDentist: "2. اختر الطبيب (أو أي طبيب متاح)",
+      anyDentist: "أي طبيب متاح",
+      selectDate: "3. اختر التاريخ",
+      selectSlot: "4. اختر الوقت المتاح (بتوقيت الرياض)",
+      patientInfo: "5. بيانات المريض",
+      fullName: "الاسم الكامل",
+      phone: "رقم الجوال (مثال: 0551234567)",
+      email: "البريد الإلكتروني (اختياري)",
+      confirm: "تأكيد الحجز",
+      successTitle: "تم تأكيد حجزك بنجاح!",
+      bookingRef: "رقم المرجع",
+      noSlots: "لا توجد مواعيد متاحة في هذا اليوم. جرب تاريخاً آخر.",
+    },
+    ai: {
+      title: "المساعد الذكي للعيادة",
+      subtitle: "متاح 24/7 لحجز وإدارة مواعيدك",
+      placeholder: "اكتب رسالتك هنا... (مثال: أريد حجز موعد تنظيف أسنان)",
+      welcome:
+        "مرحباً بك في عيادة الأسنان الذكية! كيف يمكنني مساعدتك اليوم؟ يمكنني مساعدتك في حجز موعد، استعراض الخدمات، أو تعديل موعد حالي.",
+      quickReplies: [
+        "أريد حجز موعد تنظيف أسنان",
+        "ما هي الخدمات المتاحة؟",
+        "من هم أطباء التقويم؟",
+      ],
+    },
+    admin: {
+      title: "لوحة تحكم العيادة",
+      totalAppointments: "إجمالي المواعيد",
+      todayAppointments: "مواعيد اليوم",
+      confirmed: "المواعيد المؤكدة",
+      patients: "إجمالي المرضى",
+      exportCsv: "تصدير التقرير CSV",
+    },
+  },
+  en: {
+    clinicName: "Smart Dental Clinic",
+    nav: {
+      home: "Home",
+      services: "Services",
+      dentists: "Dentists",
+      book: "Book Online",
+      myAppointments: "My Appointments",
+      admin: "Dashboard",
+      login: "Staff Login",
+    },
+    hero: {
+      badge: "AI-Powered Modern Dental Care",
+      title: "Your Smile Deserves World-Class Care",
+      subtitle:
+        "Book your dental appointment online in seconds or chat with our bilingual AI receptionist 24/7.",
+      bookNow: "Book Appointment",
+      chatWithAi: "Chat with AI Assistant",
+    },
+    booking: {
+      title: "Book an Appointment",
+      selectService: "1. Select Dental Service",
+      selectDentist: "2. Select Dentist (or Any Available)",
+      anyDentist: "Any Available Dentist",
+      selectDate: "3. Select Date",
+      selectSlot: "4. Select Available Time (Asia/Riyadh)",
+      patientInfo: "5. Patient Information",
+      fullName: "Full Name",
+      phone: "Phone Number (e.g. +966551234567)",
+      email: "Email (Optional)",
+      confirm: "Confirm Booking",
+      successTitle: "Appointment Confirmed!",
+      bookingRef: "Booking Reference",
+      noSlots: "No available slots on this date. Please try another day.",
+    },
+    ai: {
+      title: "AI Clinic Receptionist",
+      subtitle: "Available 24/7 to book & manage appointments",
+      placeholder: "Type your message... (e.g. I want to book teeth cleaning)",
+      welcome:
+        "Welcome to Smart Dental Clinic! How can I help you today? I can help you book an appointment, check our services, or reschedule.",
+      quickReplies: [
+        "I want to book teeth cleaning",
+        "What services do you offer?",
+        "Who are your orthodontists?",
+      ],
+    },
+    admin: {
+      title: "Clinic Admin Dashboard",
+      totalAppointments: "Total Appointments",
+      todayAppointments: "Today's Appointments",
+      confirmed: "Confirmed",
+      patients: "Total Patients",
+      exportCsv: "Export CSV Report",
+    },
+  },
+} as const;

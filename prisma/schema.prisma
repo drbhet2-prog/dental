@@ -1,0 +1,238 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  SUPER_ADMIN
+  ADMIN
+  RECEPTIONIST
+  DENTIST
+}
+
+enum AppointmentStatus {
+  PENDING
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+enum NotificationType {
+  BOOKING_CONFIRMED
+  BOOKING_CANCELLED
+  BOOKING_RESCHEDULED
+  REMINDER
+  SYSTEM
+}
+
+enum ChatRole {
+  USER
+  ASSISTANT
+  SYSTEM
+  TOOL
+}
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  name         String
+  passwordHash String
+  role         UserRole  @default(RECEPTIONIST)
+  isActive     Boolean   @default(true)
+  dentist      Dentist?
+  auditLogs    AuditLog[]
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([role])
+}
+
+model Patient {
+  id            String         @id @default(cuid())
+  fullName      String
+  phoneNumber   String         @unique
+  email         String?
+  dateOfBirth   DateTime?
+  gender        String?
+  nationalId    String?
+  medicalNotes  String?
+  preferredLang String         @default("ar")
+  appointments  Appointment[]
+  chatSessions  ChatSession[]
+  notifications Notification[]
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  @@index([phoneNumber])
+  @@index([fullName])
+}
+
+model Dentist {
+  id                  String         @id @default(cuid())
+  userId              String?        @unique
+  user                User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
+  nameEn              String
+  nameAr              String
+  specialtyEn         String
+  specialtyAr         String
+  bioEn               String?
+  bioAr               String?
+  phoneNumber         String?
+  email               String?
+  appointmentDuration Int            @default(30) // minutes
+  isActive            Boolean        @default(true)
+  workingHours        WorkingHours[]
+  blockedTimes        BlockedTime[]
+  appointments        Appointment[]
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
+
+  @@index([isActive])
+}
+
+model Service {
+  id            String        @id @default(cuid())
+  nameEn        String
+  nameAr        String
+  descriptionEn String?
+  descriptionAr String?
+  duration      Int           @default(30) // minutes
+  price         Decimal       @db.Decimal(10, 2)
+  isActive      Boolean       @default(true)
+  appointments  Appointment[]
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@index([isActive])
+}
+
+model Appointment {
+  id                 String            @id @default(cuid())
+  bookingRef         String            @unique
+  patientId          String
+  patient            Patient           @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  dentistId          String
+  dentist            Dentist           @relation(fields: [dentistId], references: [id], onDelete: Restrict)
+  serviceId          String
+  service            Service           @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  startTime          DateTime          // stored in UTC
+  endTime            DateTime          // stored in UTC
+  status             AppointmentStatus @default(CONFIRMED)
+  notes              String?
+  cancellationReason String?
+  bookedVia          String            @default("WEB") // WEB, AI, ADMIN
+  notifications      Notification[]
+  auditLogs          AuditLog[]
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+
+  @@index([dentistId, startTime, endTime])
+  @@index([patientId, startTime])
+  @@index([status, startTime])
+  @@index([bookingRef])
+}
+
+model WorkingHours {
+  id        String  @id @default(cuid())
+  dentistId String
+  dentist   Dentist @relation(fields: [dentistId], references: [id], onDelete: Cascade)
+  dayOfWeek Int     // 0 = Sunday, 6 = Saturday
+  startTime String  // "09:00" in Asia/Riyadh
+  endTime   String  // "17:00" in Asia/Riyadh
+  isWorking Boolean @default(true)
+
+  @@unique([dentistId, dayOfWeek])
+}
+
+model BlockedTime {
+  id        String   @id @default(cuid())
+  dentistId String
+  dentist   Dentist  @relation(fields: [dentistId], references: [id], onDelete: Cascade)
+  startTime DateTime // UTC
+  endTime   DateTime // UTC
+  reason    String?
+  createdAt DateTime @default(now())
+
+  @@index([dentistId, startTime, endTime])
+}
+
+model ClinicSettings {
+  id                    String   @id @default("default")
+  clinicNameEn          String   @default("Smart Dental Clinic")
+  clinicNameAr          String   @default("عيادة الأسنان الذكية")
+  phone                 String   @default("+966 11 000 0000")
+  email                 String   @default("info@smartdental.sa")
+  addressEn             String   @default("King Fahd Road, Riyadh, Saudi Arabia")
+  addressAr             String   @default("طريق الملك فهد، الرياض، المملكة العربية السعودية")
+  timezone              String   @default("Asia/Riyadh")
+  slotDurationMinutes   Int      @default(30)
+  minAdvanceBookingHrs  Int      @default(1)
+  maxAdvanceBookingDays Int      @default(60)
+  cancellationPolicyHrs Int      @default(12)
+  workingDays           Int[]    @default([0, 1, 2, 3, 4]) // Sun-Thu
+  defaultOpenTime       String   @default("09:00")
+  defaultCloseTime      String   @default("21:00")
+  updatedAt             DateTime @updatedAt
+}
+
+model ChatSession {
+  id        String        @id @default(cuid())
+  patientId String?
+  patient   Patient?      @relation(fields: [patientId], references: [id], onDelete: SetNull)
+  language  String        @default("ar")
+  messages  ChatMessage[]
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  @@index([patientId])
+}
+
+model ChatMessage {
+  id        String      @id @default(cuid())
+  sessionId String
+  session   ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  role      ChatRole
+  content   String
+  toolCalls Json?
+  createdAt DateTime    @default(now())
+
+  @@index([sessionId, createdAt])
+}
+
+model Notification {
+  id            String           @id @default(cuid())
+  patientId     String
+  patient       Patient          @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  appointmentId String?
+  appointment   Appointment?     @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+  type          NotificationType
+  titleEn       String
+  titleAr       String
+  messageEn     String
+  messageAr     String
+  isRead        Boolean          @default(false)
+  createdAt     DateTime         @default(now())
+
+  @@index([patientId, isRead])
+}
+
+model AuditLog {
+  id            String       @id @default(cuid())
+  userId        String?
+  user          User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+  appointmentId String?
+  appointment   Appointment? @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+  action        String
+  entity        String
+  entityId      String
+  details       Json?
+  createdAt     DateTime     @default(now())
+
+  @@index([entity, entityId])
+  @@index([createdAt])
+}
