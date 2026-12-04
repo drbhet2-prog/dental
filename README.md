@@ -25,8 +25,8 @@ A production-ready Dental Clinic Management System built with **Next.js (App Rou
 
 3. **Run Prisma Migrations & Seed**:
    ```bash
-   npx prisma migrate dev --name init
-   npx tsx prisma/seed.ts
+   npm run db:migrate   # applies prisma/migrations
+   npm run db:seed      # clinic settings, staff, dentists, services, hours, demo patients
    ```
 
 4. **Start Development Server**:
