@@ -34,7 +34,15 @@ A production-ready Dental Clinic Management System built with **Next.js (App Rou
    npm run dev
    ```
 
-5. **Run Tests**:
+5. **Voice receptionist (optional)** — LiveKit + Gemini Live audio:
+   Add `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` and `GOOGLE_API_KEY` (Google AI Studio) to `.env`, then run the agent worker next to the web server:
+   ```bash
+   npm run agent:dev
+   ```
+   Optional: `GEMINI_LIVE_MODEL`, `GEMINI_LIVE_VOICE` (default `Aoede`), `LIVEKIT_AGENT_NAME`.
+   The chat widget's voice button calls `/api/livekit/token`, which creates a private room and dispatches the agent into it. The agent uses the same database tools as the text assistant.
+
+6. **Run Tests**:
    ```bash
    npx vitest run
    ```

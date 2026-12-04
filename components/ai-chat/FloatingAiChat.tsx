@@ -2,10 +2,22 @@
 
 import React, { useState, useRef, useEffect } from "react";
 import { useLanguage } from "@/components/providers/LanguageProvider";
-import { X, Send, Loader2 } from "lucide-react";
+import dynamic from "next/dynamic";
+import { X, Send, Loader2, AudioLines } from "lucide-react";
 import { Smile } from "@/components/brand/Smile";
 import { ChatOptions } from "@/components/ai-chat/ChatOptions";
 import type { ChatOptionsPayload } from "@/lib/ai/options";
+import type { VoiceLine } from "@/components/ai-chat/VoiceCall";
+
+// LiveKit (~200 KB) is only downloaded when a patient starts a voice call
+const VoiceCall = dynamic(() => import("@/components/ai-chat/VoiceCall").then((m) => m.VoiceCall), {
+  ssr: false,
+  loading: () => (
+    <div className="flex flex-1 items-center justify-center bg-cream">
+      <Loader2 className="size-6 animate-spin text-ink/50" />
+    </div>
+  ),
+});
 
 interface Message {
   role: "user" | "assistant";
@@ -24,6 +36,7 @@ export function FloatingAiChat() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
+  const [voice, setVoice] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
 
   // The welcome line is derived (not stored) so it follows the current language
@@ -42,10 +55,16 @@ export function FloatingAiChat() {
 
   useEffect(() => {
     if (!isOpen) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setIsOpen(false);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !voice && setIsOpen(false);
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [isOpen]);
+  }, [isOpen, voice]);
+
+  // The spoken transcript is kept in the text chat, so the patient can scroll back or keep typing
+  const endVoice = (lines: VoiceLine[]) => {
+    setVoice(false);
+    if (lines.length) setMessages((prev) => [...(prev.length ? prev : view), ...lines.map((l) => ({ role: l.role, content: l.text }))]);
+  };
 
   const sendMessage = async (text: string, display?: string) => {
     const trimmed = text.trim();
@@ -124,7 +143,10 @@ export function FloatingAiChat() {
               </div>
             </div>
             <button
-              onClick={() => setIsOpen(false)}
+              onClick={() => {
+                setVoice(false);
+                setIsOpen(false);
+              }}
               className="grid size-9 place-items-center rounded-full transition-colors hover:bg-ivory/15"
               aria-label={lang === "ar" ? "إغلاق المحادثة" : "Close chat"}
             >
@@ -132,6 +154,10 @@ export function FloatingAiChat() {
             </button>
           </div>
 
+          {voice ? (
+            <VoiceCall lang={lang} onEnd={endVoice} />
+          ) : (
+          <>
           <div data-lenis-prevent className="flex-1 space-y-3 overflow-y-auto overscroll-contain bg-cream p-4" aria-live="polite">
             {view.map((m, idx) => {
               // Only the newest assistant message keeps live choices; older ones are already answered
@@ -183,6 +209,16 @@ export function FloatingAiChat() {
             }}
             className="flex items-center gap-2 border-t border-ink/10 bg-ivory p-3"
           >
+            <button
+              type="button"
+              onClick={() => setVoice(true)}
+              disabled={loading}
+              className="grid size-11 shrink-0 place-items-center rounded-full bg-accent text-ink transition-transform hover:scale-105 active:scale-95 disabled:opacity-40"
+              aria-label={lang === "ar" ? "تحدّث مع المساعد صوتياً" : "Talk to the assistant by voice"}
+              title={lang === "ar" ? "مكالمة صوتية" : "Voice call"}
+            >
+              <AudioLines className="h-5 w-5" />
+            </button>
             <label htmlFor="ai-input" className="sr-only">{t.ai.placeholder}</label>
             <input
               id="ai-input"
@@ -201,6 +237,8 @@ export function FloatingAiChat() {
               <Send className="h-4 w-4 rtl:-scale-x-100" />
             </button>
           </form>
+          </>
+          )}
         </div>
       )}
     </div>

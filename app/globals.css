@@ -162,3 +162,23 @@ html.lenis body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Voice call visualizer (LiveKit BarVisualizer markup, styled without @livekit/components-styles) */
+.voice-bars {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 96px;
+  width: 168px;
+}
+.voice-bars .lk-audio-bar {
+  width: 14px;
+  min-height: 12px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--color-ivory) 22%, transparent);
+  transition: height 120ms ease-out, background-color 250ms ease;
+}
+.voice-bars .lk-audio-bar[data-lk-highlighted="true"] {
+  background: var(--color-accent);
+}
