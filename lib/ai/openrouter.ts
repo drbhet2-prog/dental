@@ -1,6 +1,8 @@
 import { AI_TOOLS } from "@/lib/ai/tools/definitions";
 import { executeAiTool } from "@/lib/ai/tools/executor";
 import { formatRiyadhDateTime } from "@/lib/utils";
+import { buildOptions, presentOptionsSchema } from "@/lib/ai/present-options";
+import type { ChatOptionsPayload } from "@/lib/ai/options";
 
 export interface ChatMessageInput {
   role: "user" | "assistant" | "system" | "tool";
@@ -29,6 +31,12 @@ CORE RESPONSIBILITIES:
 6. Present a clear summary (Service, Dentist, Date & Time in Asia/Riyadh) and ask for EXPLICIT confirmation before calling \`book_appointment\`, \`reschedule_appointment\`, or \`cancel_appointment\`.
 7. After booking, provide the booking reference number (\`bookingRef\`), patient name, dentist, service, date, and time.
 
+CHOICES — DO NOT MAKE PATIENTS TYPE:
+- Whenever the patient must choose a service, dentist, day, time, confirm an action, or give their name/phone, call \`present_options\` with the matching kind instead of listing choices in text. Keep any text before it to one short sentence.
+- Order: present_options(service) → present_options(dentist) → present_options(date) → present_options(slot, with serviceId + date [+ dentistId]) → present_options(contact) → search_patient / create_patient → present_options(confirm, with the summary in prompt) → book_appointment.
+- Skip a step when the patient already told you the answer.
+- Patient picks arrive as text with IDs in parentheses, e.g. "Teeth Cleaning (serviceId: abc)" or "10:30 — Dr. Khalid (startTimeUtc: …, dentistId: …)". Use those IDs exactly. Never show IDs back to the patient.
+
 SAFETY & SECURITY RULES:
 - You are an administrative receptionist, NOT a dentist.
 - NEVER diagnose dental conditions, prescribe medications, or recommend medical treatments.
@@ -40,7 +48,7 @@ SAFETY & SECURITY RULES:
 export async function runOpenRouterChat(params: {
   messages: ChatMessageInput[];
   lang?: "ar" | "en";
-}): Promise<{ reply: string; toolResults: Array<{ name: string; result: unknown }> }> {
+}): Promise<{ reply: string; toolResults: Array<{ name: string; result: unknown }>; options?: ChatOptionsPayload }> {
   const apiKey = process.env.OPENROUTER_API_KEY;
   const model = process.env.OPENROUTER_MODEL || "openai/gpt-4o-mini";
 
@@ -93,6 +101,7 @@ export async function runOpenRouterChat(params: {
         tool_calls: choice.tool_calls,
       });
 
+      let shown: { prompt: string; payload: ChatOptionsPayload } | null = null;
       for (const tc of choice.tool_calls) {
         const toolName = tc.function.name;
         let parsedArgs: unknown = {};
@@ -104,7 +113,13 @@ export async function runOpenRouterChat(params: {
 
         let result: unknown;
         try {
-          result = await executeAiTool(toolName, parsedArgs);
+          if (toolName === "present_options") {
+            const built = await buildOptions(presentOptionsSchema.parse(parsedArgs), params.lang ?? "ar");
+            shown = { prompt: built.prompt, payload: built.payload };
+            result = { shown: true, summary: built.summary };
+          } else {
+            result = await executeAiTool(toolName, parsedArgs);
+          }
         } catch (err) {
           result = { error: err instanceof Error ? err.message : "Tool execution failed" };
         }
@@ -116,6 +131,15 @@ export async function runOpenRouterChat(params: {
           name: toolName,
           content: JSON.stringify(result),
         });
+      }
+      // Options are on screen: stop here and wait for the patient's pick
+      if (shown) {
+        const lead = (choice.content || "").trim();
+        return {
+          reply: lead && lead !== shown.prompt ? `${lead}\n\n${shown.prompt}` : shown.prompt,
+          toolResults,
+          options: shown.payload,
+        };
       }
       continue;
     }

@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { useLanguage } from "@/components/providers/LanguageProvider";
-import { Lock } from "lucide-react";
+import { Loader2, Lock } from "lucide-react";
 
 export default function LoginPage() {
   const { lang, t } = useLanguage();
@@ -34,39 +34,31 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="mx-auto max-w-md px-4 py-16">
-      <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm space-y-6">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-50 text-teal-600">
+    <div className="mx-auto grid max-w-md px-5 pb-16 pt-32 md:pt-40">
+      <div className="space-y-8 rounded-[2rem] bg-ivory p-8 ring-1 ring-ink/8 md:p-10">
+        <div className="flex items-center gap-4">
+          <span className="grid size-12 place-items-center rounded-full bg-accent text-ink">
             <Lock className="h-5 w-5" />
-          </div>
-          <h1 className="text-xl font-bold text-slate-900">{t.nav.login}</h1>
+          </span>
+          <h1 className="font-display text-3xl font-semibold tight">{t.nav.login}</h1>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          <input
-            type="email"
-            required
-            placeholder="admin@smartdental.sa"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm"
-          />
-          <input
-            type="password"
-            required
-            placeholder="••••••••"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm"
-          />
-          {error && <p className="text-sm text-red-600">{error}</p>}
+          <div>
+            <label htmlFor="email" className="mb-2 block text-sm font-semibold">{lang === "ar" ? "البريد الإلكتروني" : "Email"}</label>
+            <input id="email" type="email" required autoComplete="username" placeholder="admin@smartdental.sa" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} className="field text-start" />
+          </div>
+          <div>
+            <label htmlFor="password" className="mb-2 block text-sm font-semibold">{lang === "ar" ? "كلمة المرور" : "Password"}</label>
+            <input id="password" type="password" required autoComplete="current-password" placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} className="field" />
+          </div>
+          {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded-xl bg-slate-900 py-2.5 text-sm font-semibold text-white hover:bg-slate-800"
+            className="flex h-14 w-full items-center justify-center rounded-full bg-ink font-semibold text-ivory transition-transform duration-300 hover:scale-[1.01] disabled:opacity-40"
           >
-            {loading ? "..." : t.nav.login}
+            {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : t.nav.login}
           </button>
         </form>
       </div>

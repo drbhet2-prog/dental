@@ -75,6 +75,7 @@ export async function POST(req: NextRequest) {
       sessionId: activeSessionId,
       reply: result.reply,
       toolResults: result.toolResults,
+      options: result.options ?? null,
     });
   } catch (error) {
     console.error("AI Chat Error:", error);

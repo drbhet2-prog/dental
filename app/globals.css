@@ -1,26 +1,164 @@
 @import "tailwindcss";
 
+/* Palette + type tokens — see DESIGN.md. Starter components rely on these token names. */
+@theme {
+  --color-ink: #15130f;
+  --color-ivory: #fbf7ef;
+  --color-cream: #f2ebdf;
+  --color-accent: #d7ff3a;
+  --color-c1: #cfe3d2; /* sage */
+  --color-c2: #f4c7b3; /* desert rose */
+  --color-c3: #d8cff2; /* lavender */
+  --color-c4: #f6e7a1; /* butter */
+  --color-muted: #6f685d;
+
+  --font-display: var(--font-display-src), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-body-src), ui-sans-serif, system-ui, sans-serif;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out-quart: cubic-bezier(0.76, 0, 0.24, 1);
+
+  --text-mega: clamp(4.5rem, 17vw, 19rem);
+  --text-huge: clamp(3.25rem, 11vw, 12rem);
+  --text-big: clamp(2.5rem, 6.4vw, 7rem);
+  --text-large: clamp(1.9rem, 3.6vw, 3.6rem);
+}
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* BackgroundController writes these from the section at viewport centre */
+  --page-bg: var(--color-cream);
+  --page-fg: var(--color-ink);
+  /* The design is light-only: section colours carry ink text. Never let the OS flip it. */
+  color-scheme: light;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+@layer base {
+  html {
+    overflow-x: clip;
+    -webkit-text-size-adjust: 100%;
+    -webkit-font-smoothing: antialiased;
+    scroll-behavior: auto; /* Lenis owns smooth scrolling */
+  }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  body {
+    background: var(--page-bg);
+    color: var(--page-fg);
+    font-family: var(--font-sans);
+    transition:
+      background-color 0.9s var(--ease-out-expo),
+      color 0.9s var(--ease-out-expo);
+    overflow-x: clip;
+  }
+
+  main,
+  footer {
+    overflow-x: clip;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  /* Native date/select pickers follow the light design */
+  input,
+  select,
+  textarea {
+    color-scheme: light;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+::selection {
+  background: var(--color-accent);
+  color: var(--color-ink);
+}
+
+.font-display {
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+}
+.tight {
+  letter-spacing: -0.045em;
+  line-height: 0.86;
+}
+/* Arabic must never be negatively tracked — it breaks the connected script */
+:lang(ar) .tight,
+.tight:lang(ar) {
+  letter-spacing: 0;
+  line-height: 1.05;
+}
+.tracking-caps {
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+:lang(ar) .tracking-caps {
+  letter-spacing: 0;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-ink);
+  outline-offset: 3px;
+  border-radius: 6px;
+  box-shadow: 0 0 0 6px var(--color-accent);
+}
+
+/* Shared form field — used by booking, lookup, login and chat */
+.field {
+  width: 100%;
+  border-radius: 1rem;
+  border: 1.5px solid color-mix(in oklab, var(--color-ink) 14%, transparent);
+  background: var(--color-ivory);
+  padding: 0.85rem 1rem;
+  font-size: 0.95rem;
+  color: var(--color-ink);
+  transition:
+    border-color 0.25s var(--ease-out-expo),
+    box-shadow 0.25s var(--ease-out-expo);
+}
+.field::placeholder {
+  color: color-mix(in oklab, var(--color-ink) 42%, transparent);
+}
+.field:hover {
+  border-color: color-mix(in oklab, var(--color-ink) 32%, transparent);
+}
+.field:focus,
+.field:focus-visible {
+  outline: none;
+  border-color: var(--color-ink);
+  box-shadow: 0 0 0 4px var(--color-accent);
+}
+
+/* Intro overlay is skipped by an inline pre-paint script on repeat visits / reduced motion */
+.no-intro .intro-overlay {
+  display: none;
+}
+
+/* Hide the native cursor only when the custom one is active (fine pointer, motion allowed) */
+.has-cursor,
+.has-cursor * {
+  cursor: none !important;
+}
+.has-cursor input,
+.has-cursor textarea,
+.has-cursor select {
+  cursor: text !important;
+}
+
+/* Lenis */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

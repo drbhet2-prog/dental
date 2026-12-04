@@ -2,11 +2,19 @@
 
 import React, { useState, useRef, useEffect } from "react";
 import { useLanguage } from "@/components/providers/LanguageProvider";
-import { MessageSquare, X, Send, Sparkles, Loader2 } from "lucide-react";
+import { X, Send, Loader2 } from "lucide-react";
+import { Smile } from "@/components/brand/Smile";
+import { ChatOptions } from "@/components/ai-chat/ChatOptions";
+import type { ChatOptionsPayload } from "@/lib/ai/options";
 
 interface Message {
   role: "user" | "assistant";
+  /** Sent to the assistant (for picks this includes machine IDs) */
   content: string;
+  /** Shown in the bubble when it differs from `content` (e.g. a picked option's label) */
+  display?: string;
+  /** Tappable choices attached to an assistant message */
+  options?: ChatOptionsPayload | null;
 }
 
 export function FloatingAiChat() {
@@ -18,21 +26,32 @@ export function FloatingAiChat() {
   const [loading, setLoading] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (messages.length === 0) {
-      setMessages([{ role: "assistant", content: t.ai.welcome }]);
-    }
-  }, [lang, t.ai.welcome, messages.length]);
+  // The welcome line is derived (not stored) so it follows the current language
+  const view: Message[] = messages.length ? messages : [{ role: "assistant", content: t.ai.welcome }];
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+    bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }, [messages, isOpen]);
 
-  const sendMessage = async (text: string) => {
+  // Any "Ask the AI receptionist" button on the page dispatches this event
+  useEffect(() => {
+    const open = () => setIsOpen(true);
+    window.addEventListener("open-ai-chat", open);
+    return () => window.removeEventListener("open-ai-chat", open);
+  }, []);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setIsOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isOpen]);
+
+  const sendMessage = async (text: string, display?: string) => {
     const trimmed = text.trim();
     if (!trimmed || loading) return;
 
-    const nextMessages: Message[] = [...messages, { role: "user", content: trimmed }];
+    const nextMessages: Message[] = [...view, { role: "user", content: trimmed, display }];
     setMessages(nextMessages);
     setInput("");
     setLoading(true);
@@ -44,7 +63,7 @@ export function FloatingAiChat() {
         body: JSON.stringify({
           sessionId,
           lang,
-          messages: nextMessages.slice(-15),
+          messages: nextMessages.slice(-15).map((m) => ({ role: m.role, content: m.content })),
         }),
       });
       const data = await res.json();
@@ -55,8 +74,9 @@ export function FloatingAiChat() {
           role: "assistant",
           content:
             data.reply ||
-            data.error ||
+            (typeof data.error === "string" ? data.error : "") ||
             (lang === "ar" ? "عذراً، حدث خطأ. حاول مرة أخرى." : "Sorry, something went wrong."),
+          options: data.options ?? null,
         },
       ]);
     } catch {
@@ -73,60 +93,68 @@ export function FloatingAiChat() {
   };
 
   return (
-    <div className="fixed bottom-5 end-5 z-50">
+    <div className="fixed bottom-4 end-4 z-50 md:bottom-6 md:end-6">
       {!isOpen && (
         <button
           onClick={() => setIsOpen(true)}
-          className="flex items-center gap-2 rounded-full bg-teal-600 px-5 py-3.5 text-sm font-semibold text-white shadow-lg hover:bg-teal-700 transition-all hover:scale-105"
+          className="group flex h-14 items-center gap-2.5 rounded-full bg-ink ps-2 pe-2 text-sm font-semibold text-ivory shadow-[0_20px_40px_-12px_rgba(21,19,15,0.5)] transition-transform duration-300 hover:scale-[1.04] active:scale-[0.97] sm:pe-5"
           aria-label={t.ai.title}
         >
-          <MessageSquare className="h-5 w-5" />
+          <span className="grid size-10 place-items-center rounded-full bg-accent text-ink transition-transform duration-500 group-hover:rotate-[-12deg]">
+            <Smile className="w-6" strokeWidth={12} />
+          </span>
           <span className="hidden sm:inline">{t.ai.title}</span>
         </button>
       )}
 
       {isOpen && (
-        <div className="flex h-[520px] w-[360px] sm:w-[400px] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
-          <div className="flex items-center justify-between bg-gradient-to-r from-teal-600 to-sky-600 px-4 py-3 text-white">
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/20">
-                <Sparkles className="h-4 w-4" />
-              </div>
+        <div
+          role="dialog"
+          aria-label={t.ai.title}
+          className="flex h-[min(560px,calc(100dvh-6rem))] w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-[1.75rem] bg-ivory text-ink shadow-[0_40px_80px_-20px_rgba(21,19,15,0.45)] ring-1 ring-ink/10 sm:w-[400px]"
+        >
+          <div className="flex items-center justify-between bg-ink px-4 py-3.5 text-ivory">
+            <div className="flex items-center gap-3">
+              <span className="grid size-10 place-items-center rounded-full bg-accent text-ink">
+                <Smile className="w-6" strokeWidth={12} />
+              </span>
               <div>
-                <h3 className="text-sm font-bold">{t.ai.title}</h3>
-                <p className="text-[11px] text-teal-100">{t.ai.subtitle}</p>
+                <h3 className="font-display text-sm font-semibold">{t.ai.title}</h3>
+                <p className="text-xs text-ivory/60">{t.ai.subtitle}</p>
               </div>
             </div>
             <button
               onClick={() => setIsOpen(false)}
-              className="rounded-lg p-1 hover:bg-white/20 transition-colors"
-              aria-label="Close chat"
+              className="grid size-9 place-items-center rounded-full transition-colors hover:bg-ivory/15"
+              aria-label={lang === "ar" ? "إغلاق المحادثة" : "Close chat"}
             >
               <X className="h-5 w-5" />
             </button>
           </div>
 
-          <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-50">
-            {messages.map((m, idx) => (
-              <div
-                key={idx}
-                className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}
-              >
-                <div
-                  className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm whitespace-pre-wrap leading-relaxed ${
-                    m.role === "user"
-                      ? "bg-teal-600 text-white rounded-be-sm"
-                      : "bg-white text-slate-800 border border-slate-200 shadow-xs rounded-bs-sm"
-                  }`}
-                >
-                  {m.content}
+          <div data-lenis-prevent className="flex-1 space-y-3 overflow-y-auto overscroll-contain bg-cream p-4" aria-live="polite">
+            {view.map((m, idx) => {
+              // Only the newest assistant message keeps live choices; older ones are already answered
+              const live = m.role === "assistant" && m.options && idx === view.length - 1 && !loading;
+              return (
+                <div key={idx} className="space-y-2">
+                  <div className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
+                    <div
+                      className={`max-w-[85%] whitespace-pre-wrap rounded-[1.25rem] px-4 py-2.5 text-sm leading-relaxed ${
+                        m.role === "user" ? "rounded-be-md bg-ink text-ivory" : "rounded-bs-md bg-ivory text-ink ring-1 ring-ink/10"
+                      }`}
+                    >
+                      {m.display ?? m.content}
+                    </div>
+                  </div>
+                  {live && m.options && <ChatOptions payload={m.options} lang={lang} onPick={(display, value) => sendMessage(value, display)} />}
                 </div>
-              </div>
-            ))}
+              );
+            })}
             {loading && (
               <div className="flex justify-start">
-                <div className="flex items-center gap-2 rounded-2xl bg-white border border-slate-200 px-3.5 py-2.5 text-xs text-slate-500">
-                  <Loader2 className="h-4 w-4 animate-spin text-teal-600" />
+                <div className="flex items-center gap-2 rounded-[1.25rem] bg-ivory px-4 py-2.5 text-xs text-ink/60 ring-1 ring-ink/10">
+                  <Loader2 className="h-4 w-4 animate-spin" />
                   <span>{lang === "ar" ? "جاري الكتابة..." : "Thinking..."}</span>
                 </div>
               </div>
@@ -134,13 +162,13 @@ export function FloatingAiChat() {
             <div ref={bottomRef} />
           </div>
 
-          {messages.length <= 1 && (
-            <div className="flex flex-wrap gap-1.5 border-t border-slate-100 bg-white px-3 py-2">
+          {view.length <= 1 && (
+            <div className="flex flex-wrap gap-1.5 border-t border-ink/10 bg-ivory px-3 py-2.5">
               {t.ai.quickReplies.map((qr, i) => (
                 <button
                   key={i}
                   onClick={() => sendMessage(qr)}
-                  className="rounded-full border border-teal-200 bg-teal-50 px-2.5 py-1 text-xs text-teal-700 hover:bg-teal-100 transition-colors"
+                  className="rounded-full bg-c4 px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-accent"
                 >
                   {qr}
                 </button>
@@ -153,22 +181,24 @@ export function FloatingAiChat() {
               e.preventDefault();
               sendMessage(input);
             }}
-            className="flex items-center gap-2 border-t border-slate-200 bg-white p-3"
+            className="flex items-center gap-2 border-t border-ink/10 bg-ivory p-3"
           >
+            <label htmlFor="ai-input" className="sr-only">{t.ai.placeholder}</label>
             <input
+              id="ai-input"
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder={t.ai.placeholder}
-              className="flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-teal-500 focus:outline-none"
+              className="field !rounded-full !py-2.5"
             />
             <button
               type="submit"
               disabled={loading || !input.trim()}
-              className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-600 text-white hover:bg-teal-700 disabled:opacity-50 transition-colors"
-              aria-label="Send"
+              className="grid size-11 shrink-0 place-items-center rounded-full bg-ink text-ivory transition-colors hover:bg-ink/85 disabled:opacity-40"
+              aria-label={lang === "ar" ? "إرسال" : "Send"}
             >
-              <Send className="h-4 w-4" />
+              <Send className="h-4 w-4 rtl:-scale-x-100" />
             </button>
           </form>
         </div>

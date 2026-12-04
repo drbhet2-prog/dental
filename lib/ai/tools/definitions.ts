@@ -140,4 +140,33 @@ export const AI_TOOLS: OpenRouterTool[] = [
       },
     },
   },
+  {
+    type: "function",
+    function: {
+      name: "present_options",
+      description:
+        "Show the patient tappable choices instead of asking them to type. Call this EVERY time you need the patient to choose a service, a dentist, a day, a time slot, to confirm/cancel, or to give their name and phone. The server builds real options from the database (correct IDs, prices and times). After calling it, end your turn and wait for the patient's pick. The patient's reply will contain the label plus machine IDs in parentheses — use those IDs directly.",
+      parameters: {
+        type: "object",
+        properties: {
+          kind: {
+            type: "string",
+            enum: ["service", "dentist", "date", "slot", "confirm", "contact", "custom"],
+            description:
+              "service = list services; dentist = list dentists + 'any'; date = upcoming working days; slot = open times (requires serviceId + date, optional dentistId); confirm = yes/no before booking/rescheduling/cancelling; contact = name + phone form; custom = your own short options.",
+          },
+          prompt: { type: "string", description: "Short question shown above the options, in the patient's language. Include the booking summary here for kind=confirm." },
+          serviceId: { type: "string", description: "Required for kind=slot." },
+          dentistId: { type: "string", description: "Optional for kind=slot or kind=date. Omit for any dentist." },
+          date: { type: "string", description: "YYYY-MM-DD (Asia/Riyadh). Required for kind=slot." },
+          options: {
+            type: "array",
+            description: "Only for kind=custom: up to 8 short options.",
+            items: { type: "object", properties: { label: { type: "string" }, value: { type: "string" } }, required: ["label"] },
+          },
+        },
+        required: ["kind"],
+      },
+    },
+  },
 ];

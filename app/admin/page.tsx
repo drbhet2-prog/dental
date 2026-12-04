@@ -46,116 +46,94 @@ export default function AdminDashboardPage() {
       .catch(() => setError("Failed to load dashboard"));
   }, []);
 
-  if (error) return <div className="p-8 text-red-600">{error}</div>;
-  if (!data) return <div className="p-8 text-slate-500">Loading dashboard...</div>;
+  const isAr = lang === "ar";
+  const shell = "mx-auto max-w-7xl px-5 pb-16 pt-32 sm:px-8 md:pt-40";
 
-  const confirmedCount =
-    data.byStatus.find((s) => s.status === "CONFIRMED")?._count.id ?? 0;
+  if (error) return <div className={shell}><p role="alert" className="rounded-2xl bg-red-50 p-5 text-red-700">{isAr ? "تعذّر تحميل لوحة التحكم." : error}</p></div>;
+  if (!data)
+    return (
+      <div className={shell} aria-busy="true">
+        <div className="h-14 w-72 animate-pulse rounded-2xl bg-ink/8" />
+        <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {[0, 1, 2, 3].map((i) => <div key={i} className="h-32 animate-pulse rounded-[1.75rem] bg-ink/6" />)}
+        </div>
+        <span className="sr-only">{isAr ? "جاري التحميل" : "Loading dashboard"}</span>
+      </div>
+    );
 
-  const chartData = data.byStatus.map((s) => ({
-    status: s.status,
-    count: s._count.id,
-  }));
+  const confirmedCount = data.byStatus.find((s) => s.status === "CONFIRMED")?._count.id ?? 0;
+  const chartData = data.byStatus.map((s) => ({ status: s.status, count: s._count.id }));
+  const kpis = [
+    { label: t.admin.totalAppointments, value: data.totalAppointments, icon: Calendar, tone: "bg-c1" },
+    { label: t.admin.confirmed, value: confirmedCount, icon: CheckCircle, tone: "bg-accent" },
+    { label: t.admin.patients, value: data.totalPatients, icon: Users, tone: "bg-c3" },
+    { label: isAr ? "حجوزات المساعد الذكي" : "AI bookings", value: data.appointments.filter((a) => a.bookedVia === "AI").length, icon: Activity, tone: "bg-c4" },
+  ];
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 space-y-8">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-bold text-slate-900">{t.admin.title}</h1>
-        <a
-          href="/api/reports?format=csv"
-          className="inline-flex items-center gap-2 rounded-xl bg-teal-600 px-4 py-2 text-xs font-semibold text-white hover:bg-teal-700"
-        >
+    <div className={`${shell} space-y-8`}>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <h1 className="font-display text-big font-semibold tight">{t.admin.title}</h1>
+        <a href="/api/reports?format=csv" className="inline-flex h-12 items-center gap-2 rounded-full bg-ink px-5 text-sm font-semibold text-ivory transition-transform hover:scale-[1.03]">
           <Download className="h-4 w-4" />
           {t.admin.exportCsv}
         </a>
       </div>
 
-      {/* KPI Cards */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-          <div className="flex items-center justify-between text-slate-500 text-xs font-semibold">
-            <span>{t.admin.totalAppointments}</span>
-            <Calendar className="h-4 w-4 text-teal-600" />
+        {kpis.map((k) => (
+          <div key={k.label} className={`rounded-[1.75rem] p-6 ${k.tone}`}>
+            <div className="flex items-center justify-between text-sm font-semibold text-ink/70">
+              <span>{k.label}</span>
+              <k.icon className="h-4 w-4" />
+            </div>
+            <p className="mt-6 font-display text-5xl font-semibold tight">{k.value}</p>
           </div>
-          <p className="mt-2 text-2xl font-bold text-slate-900">{data.totalAppointments}</p>
-        </div>
-
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-          <div className="flex items-center justify-between text-slate-500 text-xs font-semibold">
-            <span>{t.admin.confirmed}</span>
-            <CheckCircle className="h-4 w-4 text-emerald-600" />
-          </div>
-          <p className="mt-2 text-2xl font-bold text-slate-900">{confirmedCount}</p>
-        </div>
-
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-          <div className="flex items-center justify-between text-slate-500 text-xs font-semibold">
-            <span>{t.admin.patients}</span>
-            <Users className="h-4 w-4 text-sky-600" />
-          </div>
-          <p className="mt-2 text-2xl font-bold text-slate-900">{data.totalPatients}</p>
-        </div>
-
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-          <div className="flex items-center justify-between text-slate-500 text-xs font-semibold">
-            <span>AI Bookings</span>
-            <Activity className="h-4 w-4 text-violet-600" />
-          </div>
-          <p className="mt-2 text-2xl font-bold text-slate-900">
-            {data.appointments.filter((a) => a.bookedVia === "AI").length}
-          </p>
-        </div>
+        ))}
       </div>
 
-      {/* Chart */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
-        <h2 className="text-sm font-bold text-slate-800 mb-4">
-          {lang === "ar" ? "توزيع المواعيد حسب الحالة" : "Appointments by Status"}
-        </h2>
-        <div className="h-64 w-full">
+      <div className="rounded-[1.75rem] bg-ivory p-6 ring-1 ring-ink/8">
+        <h2 className="mb-6 text-sm font-semibold text-ink/70">{isAr ? "توزيع المواعيد حسب الحالة" : "Appointments by status"}</h2>
+        <div className="h-64 w-full" dir="ltr">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={chartData}>
-              <XAxis dataKey="status" fontSize={12} />
-              <YAxis fontSize={12} />
-              <Tooltip />
-              <Bar dataKey="count" fill="#0d9488" radius={[6, 6, 0, 0]} />
+              <XAxis dataKey="status" fontSize={12} tickLine={false} axisLine={false} stroke="#6f685d" />
+              <YAxis fontSize={12} tickLine={false} axisLine={false} stroke="#6f685d" allowDecimals={false} />
+              <Tooltip cursor={{ fill: "rgba(21,19,15,0.05)" }} contentStyle={{ borderRadius: 16, border: "none", background: "#15130f", color: "#fbf7ef" }} />
+              <Bar dataKey="count" fill="#15130f" radius={[10, 10, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>
       </div>
 
-      {/* Appointments Table */}
-      <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-xs">
-        <table className="w-full text-start text-sm">
-          <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600">
+      <div className="overflow-x-auto rounded-[1.75rem] bg-ivory ring-1 ring-ink/8">
+        <table className="w-full text-sm">
+          <thead className="border-b border-ink/10 text-xs font-semibold text-ink/60">
             <tr>
-              <th className="px-4 py-3 text-start">Ref</th>
-              <th className="px-4 py-3 text-start">{lang === "ar" ? "المريض" : "Patient"}</th>
-              <th className="px-4 py-3 text-start">{lang === "ar" ? "الخدمة" : "Service"}</th>
-              <th className="px-4 py-3 text-start">{lang === "ar" ? "الطبيب" : "Dentist"}</th>
-              <th className="px-4 py-3 text-start">{lang === "ar" ? "التاريخ" : "Date (Riyadh)"}</th>
-              <th className="px-4 py-3 text-start">{lang === "ar" ? "الحالة" : "Status"}</th>
+              <th className="px-5 py-4 text-start">{isAr ? "المرجع" : "Ref"}</th>
+              <th className="px-5 py-4 text-start">{isAr ? "المريض" : "Patient"}</th>
+              <th className="px-5 py-4 text-start">{isAr ? "الخدمة" : "Service"}</th>
+              <th className="px-5 py-4 text-start">{isAr ? "الطبيب" : "Dentist"}</th>
+              <th className="px-5 py-4 text-start">{isAr ? "التاريخ (الرياض)" : "Date (Riyadh)"}</th>
+              <th className="px-5 py-4 text-start">{isAr ? "الحالة" : "Status"}</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-ink/8">
+            {data.appointments.length === 0 && (
+              <tr><td colSpan={6} className="px-5 py-10 text-center text-ink/55">{isAr ? "لا توجد مواعيد بعد." : "No appointments yet."}</td></tr>
+            )}
             {data.appointments.map((a) => (
-              <tr key={a.id} className="hover:bg-slate-50/60">
-                <td className="px-4 py-3 font-mono text-xs font-semibold text-teal-700">
-                  {a.bookingRef}
+              <tr key={a.id} className="transition-colors hover:bg-cream/70">
+                <td className="px-5 py-4 font-display text-xs font-semibold" dir="ltr">{a.bookingRef}</td>
+                <td className="px-5 py-4">
+                  <div className="font-semibold">{a.patient.fullName}</div>
+                  <div className="text-xs text-ink/55" dir="ltr">{a.patient.phoneNumber}</div>
                 </td>
-                <td className="px-4 py-3">
-                  <div className="font-medium text-slate-900">{a.patient.fullName}</div>
-                  <div className="text-xs text-slate-500">{a.patient.phoneNumber}</div>
-                </td>
-                <td className="px-4 py-3">{lang === "ar" ? a.service.nameAr : a.service.nameEn}</td>
-                <td className="px-4 py-3">{lang === "ar" ? a.dentist.nameAr : a.dentist.nameEn}</td>
-                <td className="px-4 py-3 text-xs text-slate-600">
-                  {new Date(a.startTime).toLocaleString("en-GB", { timeZone: "Asia/Riyadh" })}
-                </td>
-                <td className="px-4 py-3">
-                  <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
-                    {a.status}
-                  </span>
+                <td className="px-5 py-4">{isAr ? a.service.nameAr : a.service.nameEn}</td>
+                <td className="px-5 py-4">{isAr ? a.dentist.nameAr : a.dentist.nameEn}</td>
+                <td className="px-5 py-4 text-xs text-ink/65">{new Date(a.startTime).toLocaleString(isAr ? "ar-SA" : "en-GB", { timeZone: "Asia/Riyadh" })}</td>
+                <td className="px-5 py-4">
+                  <span className="rounded-full bg-cream px-3 py-1 text-xs font-semibold">{a.status}</span>
                 </td>
               </tr>
             ))}
